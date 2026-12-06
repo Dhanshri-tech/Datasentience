@@ -2,8 +2,6 @@
 // same code works in dev (Vite proxies /api → :8001) and behind a single origin in prod.
 const BASE = "/api";
 
-// Fields are declared, not constructor parameter properties: tsconfig sets
-// erasableSyntaxOnly, which rejects `constructor(readonly status: number)`.
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -18,15 +16,23 @@ export class ApiError extends Error {
 
 type JsonBody = unknown;
 
+// Clerk's getToken() is registered once by the signed-in shell; every call carries the session token.
+let tokenGetter: (() => Promise<string | null>) | null = null;
+export function setTokenGetter(fn: (() => Promise<string | null>) | null) {
+  tokenGetter = fn;
+}
+
 async function request<T>(method: string, path: string, body?: JsonBody): Promise<T> {
-  // Auth rides the httpOnly session cookie automatically — never add auth headers here.
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = tokenGetter ? await tokenGetter() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-  // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
     throw new ApiError(res.status, errBody);
@@ -36,8 +42,17 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
   return (await res.json()) as T;
 }
 
-// The response type is yours to declare: nothing infers across the Python boundary, so a
-// TS interface here mirrors the endpoint's Pydantic model by hand — keep the two in sync.
+/** Human-readable message from an ApiError (FastAPI `detail` string or validation list). */
+export function errorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    const d = (err.body as { detail?: unknown } | null)?.detail;
+    if (typeof d === "string") return d;
+    if (Array.isArray(d)) return d.map((x: { msg?: string }) => x.msg ?? "").join("; ");
+    return `Request failed (${err.status})`;
+  }
+  return err instanceof Error ? err.message : "Something went wrong";
+}
+
 export const apiGet = <T>(path: string) => request<T>("GET", path);
 export const apiPost = <T>(path: string, body?: JsonBody) => request<T>("POST", path, body ?? null);
 export const apiPut = <T>(path: string, body?: JsonBody) => request<T>("PUT", path, body ?? null);

@@ -45,3 +45,36 @@ async def aclient():
 
 
 # --- app-specific fixtures below this line ---
+import json
+
+AUTH_FILE = "/tmp/ds_auth.json"
+
+
+@pytest.fixture(scope="session")
+def auth_tokens() -> dict:
+    with open(AUTH_FILE) as f:
+        return json.load(f)
+
+
+def hdr(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_h(auth_tokens):
+    return hdr(auth_tokens["admin"]["token"])
+
+
+@pytest.fixture
+def manager_h(auth_tokens):
+    return hdr(auth_tokens["manager"]["token"])
+
+
+@pytest.fixture
+def operator_h(auth_tokens):
+    return hdr(auth_tokens["operator"]["token"])
+
+
+@pytest.fixture
+def technician_h(auth_tokens):
+    return hdr(auth_tokens["technician"]["token"])

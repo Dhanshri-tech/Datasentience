@@ -1,0 +1,178 @@
+{
+  "theme": "dark",
+  "app_archetype": "THE PERFORMANCE PRO / MISSION CONTROL (Data Center Infrastructure Operations)",
+  "design_direction": "DataSentience Mission Control: A precision-engineered, dark tactical NOC/DCIM operations platform with dense, high-contrast telemetry panels, SVG circular/semi-gauge health dials, live sparkline charts, color-coded severity matrix (Emerald OK / Amber Warning / Rose Critical), drawer-based persistent Operations Assistant, and explainable root-cause visual flow nodes.",
+  "locale_and_units": {
+    "date_format": "DD/MM/YYYY HH:mm:ss",
+    "timezone_display": "UTC / IST (configurable)",
+    "temperature_unit": "°C",
+    "power_unit": "kW / MW",
+    "pue_precision": "2 decimal places (e.g. 1.18)"
+  },
+  "colors": {
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#0B0F17",
+        "on_bg": "#F1F5F9",
+        "on_bg_muted": "#94A3B8"
+      },
+      {
+        "name": "sidebar",
+        "kind": "solid",
+        "bg": "#080C13",
+        "on_bg": "#E2E8F0",
+        "on_bg_muted": "#64748B"
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#111827",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#1E293B",
+          "border_active": "#334155",
+          "link": "#38BDF8"
+        }
+      },
+      {
+        "name": "panel_elevated",
+        "kind": "solid",
+        "bg": "#1A2234",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#A0ABBA"
+      },
+      {
+        "name": "status_ok",
+        "kind": "solid",
+        "bg": "#064E3B",
+        "on_bg": "#6EE7B7",
+        "on_bg_muted": "#A7F3D0"
+      },
+      {
+        "name": "status_warning",
+        "kind": "solid",
+        "bg": "#78350F",
+        "on_bg": "#FDE68A",
+        "on_bg_muted": "#FEF3C7"
+      },
+      {
+        "name": "status_critical",
+        "kind": "solid",
+        "bg": "#881337",
+        "on_bg": "#FECDD3",
+        "on_bg_muted": "#FFE4E6"
+      },
+      {
+        "name": "drawer_chat",
+        "kind": "solid",
+        "bg": "#0D131F",
+        "on_bg": "#F1F5F9",
+        "on_bg_muted": "#94A3B8"
+      },
+      {
+        "name": "glass_header",
+        "kind": "glass",
+        "contrast_against": "#0B0F17",
+        "guarantee": "backdrop-blur-xl bg-[#0B0F17]/85 border-b border-[#1E293B]",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8"
+      }
+    ],
+    "accent": "#0EA5E9",
+    "on_accent": "#FFFFFF",
+    "palette": {
+      "cyan_telemetry": "#06B6D4",
+      "blue_power": "#3B82F6",
+      "purple_compute": "#8B5CF6",
+      "emerald_healthy": "#10B981",
+      "amber_warning": "#F59E0B",
+      "rose_critical": "#F43F5E",
+      "grid_lines": "#1E293B",
+      "card_border": "#1E293B"
+    }
+  },
+  "typography": {
+    "font_family_heading": "'Manrope Variable', sans-serif",
+    "font_family_body": "'IBM Plex Sans', sans-serif",
+    "font_family_mono": "'JetBrains Mono Variable', monospace",
+    "scale_px": {
+      "display": 48,
+      "h1": 36,
+      "h2": 28,
+      "h3": 20,
+      "h4": 18,
+      "body": 16,
+      "caption": 14,
+      "telemetry_metric": 32
+    },
+    "font_import_instruction": "In frontend/src/index.css, import '@fontsource-variable/manrope'; '@fontsource/ibm-plex-sans'; '@fontsource-variable/jetbrains-mono';"
+  },
+  "entry_surfaces": {
+    "/": "dark NOC dashboard — collapsible tactical sidebar left, telemetry top bar with facility switcher + notification bell + role switch, dense bento grid (health gauges, PUE metric, live load charts, alert matrix, at-risk equipment), floating expandable Operations Assistant chat drawer right",
+    "/facilities": "facility view — DC selector tab bar, live sensor telemetry strip, equipment status filter matrix (OK/Warning/Critical), alerts feed, and upcoming maintenance schedule",
+    "/equipment/:id": "equipment telemetry drilldown — top health & risk score ribbon, dual Recharts time-series readings with predictive forecast line and time-to-threshold countdown, dependency graph nodes, and maintenance logs table",
+    "/incidents": "explainable incidents command room — severity filter pill list, incident detail with rule-based root cause card (ranked causes, confidence %, evidence telemetry snapshot, timeline replay player), and recommendation approve/reject actions",
+    "/work-orders": "maintenance & work orders — dual view with interactive maintenance calendar (day/week view) and actionable work order cards with technician assignments and status badge",
+    "/vendors": "vendor directory & outreach — searchable vendor grid with SLA metrics, contact cards, and quick modal/inline email draft/edit/send composer with preset templates (e.g. Emergency Chiller Service)",
+    "/reports": "operations analytics & reports — time-range selector, PUE/Cooling/Power compliance charts, and instant CSV export triggers",
+    "/admin": "admin control center — sub-tabs for User & Roles management, Facilities setup, Equipment registry, Vendor contracts, Threshold rules, and Immutable Audit Log table"
+  },
+  "grids_and_layouts": {
+    "dashboard_bento": "grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5",
+    "kpi_strip": "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3",
+    "sidebar_layout": "flex min-h-screen bg-[#0B0F17] text-[#F1F5F9]",
+    "main_content_area": "flex-1 flex flex-col min-w-0 overflow-y-auto max-h-screen",
+    "content_padding": "p-4 sm:p-6 lg:p-8 space-y-6"
+  },
+  "component_styling": {
+    "card_style": "bg-[#111827] border border-[#1E293B] rounded-lg p-5 shadow-sm hover:border-[#334155] transition-colors duration-150",
+    "badge_severity_critical": "bg-rose-950/80 text-rose-300 border border-rose-800/60 px-2 py-0.5 rounded text-xs font-mono font-medium inline-flex items-center gap-1.5",
+    "badge_severity_warning": "bg-amber-950/80 text-amber-300 border border-amber-800/60 px-2 py-0.5 rounded text-xs font-mono font-medium inline-flex items-center gap-1.5",
+    "badge_severity_ok": "bg-emerald-950/80 text-emerald-300 border border-emerald-800/60 px-2 py-0.5 rounded text-xs font-mono font-medium inline-flex items-center gap-1.5",
+    "synthetic_badge": "bg-blue-950/60 text-blue-300 border border-blue-800/40 text-[11px] font-mono px-2 py-0.5 rounded uppercase tracking-wider",
+    "gauge_component": "Circular SVG arc with gradient stroke, center percentage readout, and sub-score micro-bars for Cooling, Power, Environment",
+    "chat_panel": "Fixed or sliding right drawer (w-80 md:w-96) with dark backdrop, message history with role-tagged AI recommendations, quick-action chips ('Analyze Chiller-02', 'Show DC-A PUE', 'Draft Vendor Email'), and real-time query simulation"
+  },
+  "motion": {
+    "page_transition": "animate-in fade-in duration-200",
+    "drawer_transition": "transition-transform duration-300 ease-in-out",
+    "chart_pulse": "Live telemetry charts re-render smoothly with 2.5s interval synthetic updates",
+    "alert_flash": "Subtle border-glow pulse for new incoming critical alerts (respects prefers-reduced-motion)"
+  },
+  "accessibility": {
+    "contrast_standard": "APCA & WCAG AA compliant on all dark backgrounds (#0B0F17, #111827). High-visibility text colors #F1F5F9 and #94A3B8.",
+    "keyboard_nav": "Full tab and enter accessibility for facility switcher, incident replay controls, approval buttons, and modal dialogs.",
+    "data_testid_policy": "All interactive elements (buttons, selectors, tabs, inputs, filters, action triggers, export CTAs) MUST have unambiguous data-testid attributes."
+  },
+  "image_urls": {
+    "datacenter_illustrations": [
+      {
+        "category": "facility_mockup",
+        "description": "Modern server room with glowing blue status LEDs and clean cable management",
+        "url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80"
+      },
+      {
+        "category": "cooling_infrastructure",
+        "description": "High-density data center industrial cooling chillers and HVAC architecture",
+        "url": "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1200&q=80"
+      }
+    ],
+    "vendor_logos": [
+      {
+        "category": "hardware_vendors",
+        "vendor": "Schneider Electric / Vertiv / Carrier / Caterpillar",
+        "badge_display": "Textual monospaced badges with hardware certifications"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "1. Structure the frontend around role-based views (Admin, Facility Manager, Operator, Technician) with a top-bar Role Switcher dropdown to instantly test permissions.",
+    "2. Implement realistic synthetic telemetry generator with live toggle / pulse so readings (kW, Temp °C, Humidity %, PUE, CFM) tick realistically without crashing.",
+    "3. Build key components in frontend/src/components/: HealthGauge.tsx, PUECard.tsx, TelemetryChart.tsx, IncidentReplayModal.tsx, RootCauseEvidenceCard.tsx, AssistantChatDrawer.tsx, FacilitySwitcher.tsx, MaintenanceCalendar.tsx, VendorEmailModal.tsx, AuditLogTable.tsx, and CSVExportButton.tsx.",
+    "4. Add thorough data-testid tags (e.g. data-testid='facility-switcher', data-testid='health-gauge-overall', data-testid='incident-approve-btn', data-testid='vendor-email-send-btn', data-testid='chat-drawer-trigger').",
+    "5. Ensure dark mode is active by default (class='dark' in html tag) and index.css has dark variables properly mapped."
+  ]
+}

@@ -18,7 +18,34 @@ logger = logging.getLogger(__name__)
 
 # One entry per collection: every field a route filters, sorts, or dedupes on. Applied by ensure_indexes() at startup.
 INDEXES: dict[str, list[IndexModel]] = {
-    "status_checks": [IndexModel([("timestamp", DESCENDING)], name="timestamp_desc")],
+    "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True),
+              IndexModel([("role", ASCENDING), ("env", ASCENDING)], name="role_env")],
+    "facilities": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "equipment": [IndexModel([("id", ASCENDING)], name="id", unique=True),
+                  IndexModel([("facility_id", ASCENDING), ("tag", ASCENDING)], name="fac_tag"),
+                  IndexModel([("health", ASCENDING)], name="health"), IndexModel([("depends_on", ASCENDING)], name="deps")],
+    "readings": [IndexModel([("equipment_id", ASCENDING), ("ts", ASCENDING)], name="eq_ts"),
+                 IndexModel([("tsd", ASCENDING)], name="ttl", expireAfterSeconds=24 * 3600)],
+    "facility_readings": [IndexModel([("facility_id", ASCENDING), ("ts", ASCENDING)], name="fac_ts"),
+                          IndexModel([("tsd", ASCENDING)], name="ttl", expireAfterSeconds=40 * 24 * 3600)],
+    "alerts": [IndexModel([("id", ASCENDING)], name="id", unique=True),
+               IndexModel([("status", ASCENDING), ("facility_id", ASCENDING), ("updated_at", DESCENDING)], name="status_fac")],
+    "incidents": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("number", ASCENDING)], name="number"),
+                  IndexModel([("facility_id", ASCENDING), ("status", ASCENDING)], name="fac_status"),
+                  IndexModel([("created_at", DESCENDING)], name="created")],
+    "recommendations": [IndexModel([("incident_id", ASCENDING), ("status", ASCENDING)], name="inc_status"),
+                        IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "work_orders": [IndexModel([("id", ASCENDING)], name="id", unique=True),
+                    IndexModel([("scheduled_for", ASCENDING)], name="sched"),
+                    IndexModel([("assignee_id", ASCENDING), ("status", ASCENDING)], name="assignee"),
+                    IndexModel([("equipment_id", ASCENDING)], name="eq"), IndexModel([("incident_id", ASCENDING)], name="inc")],
+    "vendors": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "vendor_emails": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("incident_id", ASCENDING)], name="inc"),
+                      IndexModel([("vendor_id", ASCENDING)], name="vendor")],
+    "timeline": [IndexModel([("incident_id", ASCENDING), ("ts", ASCENDING)], name="inc_ts")],
+    "audit_log": [IndexModel([("ts", DESCENDING)], name="ts")],
+    "thresholds": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "faults": [IndexModel([("active", ASCENDING)], name="active")],
 }
 
 
