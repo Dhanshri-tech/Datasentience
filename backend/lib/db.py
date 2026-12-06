@@ -6,7 +6,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
+from pymongo import ASCENDING, DESCENDING, TEXT, IndexModel
 
 load_dotenv(Path(__file__).parent.parent / ".env")
 
@@ -46,6 +46,10 @@ INDEXES: dict[str, list[IndexModel]] = {
     "audit_log": [IndexModel([("ts", DESCENDING)], name="ts")],
     "thresholds": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
     "faults": [IndexModel([("active", ASCENDING)], name="active")],
+    "kb_documents": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("created_at", DESCENDING)], name="created")],
+    "kb_chunks": [IndexModel([("text", TEXT), ("title", TEXT)], name="text", weights={"title": 3, "text": 1}),
+                  IndexModel([("doc_id", ASCENDING)], name="doc")],
+    "alert_emails": [IndexModel([("key", ASCENDING)], name="key", unique=True), IndexModel([("ts", DESCENDING)], name="ts")],
 }
 
 

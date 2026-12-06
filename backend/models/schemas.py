@@ -96,3 +96,15 @@ class WorkOrderPatch(BaseModel):
 
 class AssistantIn(BaseModel):
     message: str = Field(min_length=1, max_length=500)
+
+
+class OnCallIn(BaseModel):
+    user_ids: list[str] = []
+
+
+class WhatIfIn(BaseModel):
+    facility_id: str
+    load_pct: float = Field(default=0, ge=-50, le=100)
+    airflow_pct: float = Field(default=0, ge=-80, le=50)
+    offline_crac_ids: list[str] = []
+    ramp_minutes: int = Field(default=60, ge=5, le=1440)

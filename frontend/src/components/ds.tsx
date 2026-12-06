@@ -28,7 +28,7 @@ export const StatusBadge = ({ status, testId }: { status: EqStatus | Severity; t
 const STATUS_TONE: Record<string, string> = {
   open: "critical", investigating: "warning", waiting_vendor: "info", resolved: "ok", pending: "warning", approved: "ok",
   rejected: "muted", pending_approval: "warning", scheduled: "info", in_progress: "warning", completed: "ok", cancelled: "muted",
-  draft: "muted", sent: "info", replied: "ok", acknowledged: "info", cleared: "ok",
+  draft: "muted", sent: "info", replied: "ok", acknowledged: "info", cleared: "ok", failed: "critical", skipped: "muted",
 };
 export const StateBadge = ({ state, testId }: { state: string; testId?: string }) => (
   <Pill tone={STATUS_TONE[state] ?? "muted"} testId={testId}>{state.replace(/_/g, " ")}</Pill>

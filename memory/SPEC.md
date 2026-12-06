@@ -31,3 +31,9 @@ First admin = ADMIN_EMAIL (dhanshri.official25@gmail.com) on first verified sign
 ## Frontend (Vite React TS)
 Routes: /sign-in, /sign-up, / (dashboard), /facility, /equipment/:id, /incidents (?tab=alerts), /incidents/:id (tabs overview/work/vendor/timeline), /work-orders, /maintenance, /vendors, /reports, /admin.
 Facility switcher (localStorage) scopes facility/incidents/work-order views. Assistant drawer + notification bell in header.
+
+## Added features (iteration 2)
+- **Manuals & SOPs** (/knowledge, routers/extras.py, lib/kb.py): staff upload PDF/.docx (≤20 MB) → stored in Emergent Object Storage (`datasentience/manuals/<uuid>.<ext>`), text extracted per PDF page / per DOCX heading section, chunked into `kb_chunks` (Mongo text index). GET /kb/search returns passages with document title + location (p. N / § N · heading). Managers/admins soft-delete (is_deleted). Assistant: questions with manual/sop/procedure/steps/"how to" → KB passages first; unknown questions fall back to KB passages; no AI writing (user chose "matching passages only").
+- **On-call alert emails** (lib/notify.py): admin picks on-call managers/admins (Admin → On-call, `settings._id=oncall`). One email per event to all on-call (deduped by key in `alert_emails`): critical incident opened/escalated, critical approval waiting (P1 recommendations created; operator-created P1 work order), vendor SLA overdue (checked ~every minute in sim loop). Log visible in Admin → On-call.
+- **What-If Simulator** (/what-if, managers/admins, lib/whatif.py): load %, airflow %, CRAC units offline, ramp minutes → projected readings per equipment, ranked by minutes to critical (linear ramp). Read-only, no live changes.
+- Test fixtures: /app/tests/fixtures/crac_service_manual.pdf (3 pages: fan belt on p. 2), ups_battery_sop.docx (3 sections).

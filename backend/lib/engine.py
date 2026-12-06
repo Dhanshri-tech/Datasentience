@@ -7,6 +7,7 @@ from collections import deque
 from datetime import timedelta
 from statistics import mean, pstdev
 
+from lib import notify
 from lib.catalog import FAULT_KINDS, METRICS, PROFILES
 from lib.db import db
 from lib.util import iso, new_id, next_seq, now, parse, timeline
@@ -189,11 +190,15 @@ async def tick() -> None:
 
 
 async def sim_loop() -> None:
+    n = 0
     while True:
         try:
             await tick()
+            if n % 4 == 0:  # about once a minute
+                await notify.check_sla()
         except Exception:  # keep the simulator alive; one bad tick must not stop telemetry
             logger.exception("simulator tick failed")
+        n += 1
         await asyncio.sleep(TICK_SECONDS)
 
 
@@ -270,6 +275,7 @@ async def group_alert(alert: dict, eq_map: dict, escalated: bool = False) -> Non
         upd = {"$addToSet": {"alert_ids": alert["id"], "equipment_ids": alert["equipment_id"]}}
         if alert["severity"] == "critical" and inc["severity"] != "critical":
             upd["$set"] = {"severity": "critical"}
+            notify.fire(notify.incident_opened({**inc, "severity": "critical"}))
         await db.incidents.update_one({"id": inc["id"]}, upd)
         await db.alerts.update_one({"id": alert["id"]}, {"$set": {"incident_id": inc["id"]}})
         await timeline(inc["id"], "alert_grouped", f"{'Escalated' if escalated else 'Grouped'} alert: {alert['equipment_tag']}",
@@ -295,6 +301,8 @@ async def open_incident(alerts: list[dict], eq_map: dict | None = None, opened_b
     await timeline(inc["id"], "incident_opened", f"Incident #{num} opened",
                    "Opened automatically for high severity" if opened_by == "auto" else f"Opened by {opened_by}")
     await analyze(inc["id"])
+    if inc["severity"] == "critical":
+        notify.fire(notify.incident_opened(inc))
     return inc
 
 
@@ -435,6 +443,12 @@ async def make_recommendations(inc: dict, top: dict) -> None:
     await db.recommendations.insert_many(docs)
     await timeline(inc["id"], "recommendations", f"{len(docs)} actions recommended",
                    "; ".join(f"[{d['priority']}] {d['action']}" for d in docs))
+    crit = [d for d in docs if d["critical"]]
+    if crit:
+        notify.fire(notify.approval_waiting(f"rec-{crit[0]['id']}", f"Incident #{inc['number']} · {top['equipment_tag']}",
+                                            [f"Critical recommendation for incident #{inc['number']} needs a Facility Manager or Administrator:",
+                                             *[f"• [{d['priority']}] {d['action']} ({d['effort']})" for d in crit],
+                                             f"Likely cause: {top['label']} ({top['confidence']}%)"], f"/incidents/{inc['id']}"))
 
 
 # ---------- facility scores ----------

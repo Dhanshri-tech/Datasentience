@@ -14,9 +14,11 @@ import EquipmentPage from "@/pages/Equipment";
 import FacilityPage from "@/pages/Facility";
 import IncidentDetail from "@/pages/IncidentDetail";
 import Incidents from "@/pages/Incidents";
+import Knowledge from "@/pages/Knowledge";
 import Maintenance from "@/pages/Maintenance";
 import Reports from "@/pages/Reports";
 import Vendors from "@/pages/Vendors";
+import WhatIf from "@/pages/WhatIf";
 import WorkOrders from "@/pages/WorkOrders";
 
 function Gate({ allow, children }: { allow: (r?: Role) => boolean; children: React.ReactNode }) {
@@ -49,6 +51,8 @@ export default function App() {
           <Route path="/work-orders" element={<WorkOrders />} />
           <Route path="/maintenance" element={<Maintenance />} />
           <Route path="/vendors" element={<Gate allow={can.dashboard}><Vendors /></Gate>} />
+          <Route path="/knowledge" element={<Gate allow={can.dashboard}><Knowledge /></Gate>} />
+          <Route path="/what-if" element={<Gate allow={can.reports}><WhatIf /></Gate>} />
           <Route path="/reports" element={<Gate allow={can.reports}><Reports /></Gate>} />
           <Route path="/admin" element={<Gate allow={can.admin}><Admin /></Gate>} />
           <Route path="*" element={<Navigate to="/" replace />} />

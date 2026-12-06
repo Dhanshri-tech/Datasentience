@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from lib.auth import APPROVERS, STAFF, current_member, require_role
 from lib.catalog import METRICS, TYPE_LABELS
 from lib.db import db
+from lib import kb, notify
 from lib.engine import RECS, facility_scores, load_thresholds
 from lib.util import audit, iso, new_id, next_seq, now, parse, timeline
 from models.schemas import AssistantIn, VendorIn, WorkOrderIn, WorkOrderPatch
@@ -72,6 +73,10 @@ async def create_work_order(body: WorkOrderIn, member: dict = Depends(staff)):
         await timeline(body.incident_id, "work_order", f"Work order WO-{doc['number']} created",
                        f"{body.title} → {name}" + (" (awaiting manager approval)" if needs_approval else ""))
     await audit(member, "work_order_created", f"WO-{doc['number']}", f"{body.title} → {name}")
+    if needs_approval:
+        notify.fire(notify.approval_waiting(f"wo-{doc['id']}", f"Critical work order WO-{doc['number']} · {eq['tag']}",
+                                            [f"{member.get('name')} created a P1 work order that needs approval:", f"• {body.title}",
+                                             f"Assigned to {name}, scheduled {body.scheduled_for[:16].replace('T', ' ')}"], "/work-orders"))
     return doc
 
 
@@ -259,6 +264,12 @@ async def assistant(body: AssistantIn, _: dict = Depends(staff)):
     inc_m = re.search(r"incident\s*#?\s*(\d+)|#(\d+)", ql)
     sources: list[str] = []
 
+    if re.search(r"\b(manual|sop|procedure|steps|how (do|to|should))\b", ql):
+        hits = await kb.search(q, limit=3)
+        if hits:
+            cites = "\n".join(f"[{i + 1}] {h['title']}, {h['location']}: “{h['snippet']}”" for i, h in enumerate(hits))
+            return {"answer": "From your manuals and SOPs (matching passages, not a generated answer):\n" + cites,
+                    "sources": ["/knowledge"], "answered": True, "citations": hits}
     if inc_m:
         n = int(inc_m.group(1) or inc_m.group(2))
         inc = await db.incidents.find_one({"number": n}, P)
@@ -328,7 +339,13 @@ async def assistant(body: AssistantIn, _: dict = Depends(staff)):
             parts.append(f"{f['code']}: health {s['overall']} (cooling {s['cooling']['score']}, power {s['power']['score']}, environment {s['environment']['score']})")
         return {"answer": "\n".join(parts), "sources": ["/"], "answered": True}
 
-    if any(w in ql for w in ("help", "what can you", "hello", "hi")):
+    if ql in ("help", "hi", "hello") or "what can you" in ql:
         return {"answer": HELP, "sources": [], "answered": True}
+    hits = await kb.search(q, limit=3)
+    if hits:
+        cites = "\n".join(f"[{i + 1}] {h['title']}, {h['location']}: “{h['snippet']}”" for i, h in enumerate(hits))
+        return {"answer": "From your manuals and SOPs (matching passages, not a generated answer):\n" + cites,
+                "sources": ["/knowledge"], "answered": True, "citations": hits}
     sources.append("help")
-    return {"answer": "I don't have a reliable answer for that, so I won't guess. " + HELP, "sources": [], "answered": False}
+    return {"answer": "I don't have a reliable answer for that, and no uploaded manual matches it, so I won't guess. " + HELP,
+            "sources": [], "answered": False}

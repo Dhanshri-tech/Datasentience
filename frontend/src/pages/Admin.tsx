@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Pencil, Plus, Zap } from "lucide-react";
 import { useFacility, useMeta } from "@/components/FacilityContext";
-import { Empty, PageHeader, Panel, StatusBadge } from "@/components/ds";
+import { Empty, PageHeader, Panel, StateBadge, StatusBadge } from "@/components/ds";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiGet, apiPatch, apiPost, apiPut, errorMessage } from "@/lib/api";
 import { fmtAgo, fmtTime } from "@/lib/format";
-import type { AuditEntry, EqType, Equipment, Facility, Fault, Threshold, UsersResponse, Vendor } from "@/lib/types";
+import type { AlertEmail, OnCall, AuditEntry, EqType, Equipment, Facility, Fault, Threshold, UsersResponse, Vendor } from "@/lib/types";
 
 function UsersTab() {
   const qc = useQueryClient();
@@ -229,13 +229,56 @@ function DemoTab() {
   );
 }
 
+const KIND_LABEL: Record<string, string> = { critical_incident: "Critical incident", critical_approval: "Approval waiting", sla_overdue: "SLA overdue" };
+
+function OnCallTab() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ["oncall"], queryFn: () => apiGet<OnCall>("/oncall") });
+  const { data: log = [] } = useQuery({ queryKey: ["alert-emails"], queryFn: () => apiGet<AlertEmail[]>("/alert-emails"), refetchInterval: 30_000 });
+  const [sel, setSel] = useState<string[] | null>(null);
+  const chosen = sel ?? data?.user_ids ?? [];
+  const save = useMutation({
+    mutationFn: () => apiPut<{ user_ids: string[] }>("/oncall", { user_ids: chosen }),
+    onSuccess: () => { toast.success("On-call list saved"); setSel(null); qc.invalidateQueries({ queryKey: ["oncall"] }); }, onError: (e) => toast.error(errorMessage(e)),
+  });
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <Panel className="lg:col-span-5" title="On-call recipients" testId="admin-oncall-panel">
+        <p className="mb-3 text-sm text-slate-400">These people get an email when a critical incident opens, a critical approval is waiting, or a vendor SLA is overdue. Only Facility Managers and Administrators can be on call.</p>
+        <div className="space-y-2">
+          {!data?.eligible.length && <Empty>No managers or admins yet.</Empty>}
+          {data?.eligible.map((u) => (
+            <label key={u.user_id} className="flex items-center gap-3 rounded-md border border-line px-3 py-2 text-sm" data-testid={`oncall-user-${u.email}`}>
+              <Checkbox checked={chosen.includes(u.user_id)} onCheckedChange={(c) => setSel(c ? [...chosen, u.user_id] : chosen.filter((x) => x !== u.user_id))} />
+              <span className="flex-1">{u.name}<span className="ml-2 font-mono text-xs text-slate-500">{u.email}</span></span>
+              <span className="font-mono text-[11px] text-sky-300">{u.role}</span>
+            </label>
+          ))}
+        </div>
+        <Button className="mt-3" disabled={sel === null || save.isPending} onClick={() => save.mutate()} data-testid="oncall-save-button">Save on-call list</Button>
+      </Panel>
+      <Panel className="lg:col-span-7" title="Alert email log" bodyClass="p-0" testId="admin-alert-email-log">
+        {!log.length ? <div className="p-4"><Empty>No alert emails yet.</Empty></div> : (
+          <div className="max-h-[480px] overflow-y-auto"><table className="w-full text-sm">
+            <thead className="sticky top-0 bg-panel text-left text-[11px] uppercase tracking-wider text-slate-500"><tr className="border-b border-line">{["Time", "Event", "Subject", "To", "Status"].map((h) => <th key={h} className="px-4 py-2.5">{h}</th>)}</tr></thead>
+            <tbody>{log.map((m) => (
+              <tr key={m.id} className="border-b border-line/60" data-testid="alert-email-row"><td className="px-4 py-2 font-mono text-xs text-slate-400 whitespace-nowrap">{fmtTime(m.ts)}</td>
+                <td className="px-4 py-2 text-xs">{KIND_LABEL[m.kind]}</td><td className="px-4 py-2 text-xs">{m.subject}</td>
+                <td className="px-4 py-2 font-mono text-[11px] text-slate-400">{m.recipients.join(", ") || "nobody on call"}</td>
+                <td className="px-4 py-2"><StateBadge state={m.status} />{m.error && <div className="text-[10px] text-rose-300">{m.error}</div>}</td></tr>
+            ))}</tbody></table></div>)}
+      </Panel>
+    </div>
+  );
+}
+
 export default function Admin() {
   return (
     <div className="space-y-6">
       <PageHeader title="Administration" sub="Users and roles, facilities, equipment and dependencies, alert thresholds, audit log and demo controls." />
       <Tabs defaultValue="users">
         <TabsList className="flex-wrap">
-          {[["users", "Users & roles"], ["facilities", "Facilities"], ["equipment", "Equipment"], ["thresholds", "Thresholds"], ["audit", "Audit log"], ["demo", "Demo data"]].map(([v, l]) => (
+          {[["users", "Users & roles"], ["facilities", "Facilities"], ["equipment", "Equipment"], ["thresholds", "Thresholds"], ["oncall", "On-call"], ["audit", "Audit log"], ["demo", "Demo data"]].map(([v, l]) => (
             <TabsTrigger key={v} value={v} data-testid={`admin-tab-${v}`}>{l}</TabsTrigger>
           ))}
         </TabsList>
@@ -243,6 +286,7 @@ export default function Admin() {
         <TabsContent value="facilities" className="mt-4"><FacilitiesTab /></TabsContent>
         <TabsContent value="equipment" className="mt-4"><EquipmentTab /></TabsContent>
         <TabsContent value="thresholds" className="mt-4"><ThresholdsTab /></TabsContent>
+        <TabsContent value="oncall" className="mt-4"><OnCallTab /></TabsContent>
         <TabsContent value="audit" className="mt-4"><AuditTab /></TabsContent>
         <TabsContent value="demo" className="mt-4"><DemoTab /></TabsContent>
       </Tabs>

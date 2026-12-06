@@ -250,6 +250,8 @@ async def inject_fault(body: FaultIn, admin: dict = Depends(require_role("admin"
         raise HTTPException(404, "Not found")
     if FAULT_KINDS[body.kind]["type"] != e["type"]:
         raise HTTPException(400, f"{FAULT_KINDS[body.kind]['label']} applies to {FAULT_KINDS[body.kind]['type'].upper()} equipment")
+    if await db.faults.find_one({"equipment_id": e["id"], "kind": body.kind, "active": True}):
+        raise HTTPException(409, f"{FAULT_KINDS[body.kind]['label']} is already active on {e['tag']}")
     doc = {"id": new_id(), "equipment_id": e["id"], "kind": body.kind, "start": iso(), "active": True}
     await db.faults.insert_one(dict(doc))
     await audit(admin, "demo_fault_injected", e["tag"], FAULT_KINDS[body.kind]["label"])

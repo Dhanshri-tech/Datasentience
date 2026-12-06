@@ -92,7 +92,20 @@ export interface Notifications { items: NotificationItem[]; unread: number }
 export interface Threshold { id: string; equipment_type: EqType; metric: string; warning: number; critical: number; direction: "high" | "low" }
 export interface AuditEntry { id: string; ts: string; action: string; target: string; detail: string; user_id: string; user_name: string }
 export interface Fault { id: string; equipment_id: string; kind: string; start: string; active: boolean; equipment_tag: string; label: string }
-export interface AssistantReply { answer: string; sources: string[]; answered: boolean }
+export interface KbCitation { doc_id: string; title: string; location: string; score: number; snippet: string }
+export interface AssistantReply { answer: string; sources: string[]; answered: boolean; citations?: KbCitation[] }
+export interface KbDocument {
+  id: string; title: string; original_filename: string; content_type: string; size: number; equipment_type: EqType | null;
+  pages: number; passages: number; uploaded_by: string; created_at: string;
+}
+export interface OnCall { user_ids: string[]; eligible: { user_id: string; name: string; email: string; role: Role }[] }
+export interface AlertEmail { id: string; key: string; kind: "critical_incident" | "critical_approval" | "sla_overdue"; subject: string; ts: string; recipients: string[]; status: "pending" | "sent" | "failed" | "skipped"; error: string | null }
+export interface WhatIfChange { metric: string; label: string; unit: string; current: number; projected: number; critical: number | null; severity: Severity | null }
+export interface WhatIfRow {
+  equipment_id: string; tag: string; type: EqType; type_label: string; current_health: number; current_status: EqStatus;
+  projected_health: number; projected_status: EqStatus | "offline"; minutes_to_critical: number | null; failing_metric: string | null; changes: WhatIfChange[];
+}
+export interface WhatIfResult { results: WhatIfRow[]; failing: number; warning: number; ramp_minutes: number }
 
 export interface IncidentReportRow { number: number; facility: string; title: string; severity: Severity; status: IncidentStatus; created_at: string; resolved_at: string | null; hours_to_resolve: number | null; root_cause: string; cause_confirmed: boolean | null }
 export interface WorkOrderReportRow { number: number; title: string; equipment: string; kind: string; priority: string; status: string; assignee: string; scheduled_for: string; cost_estimate: number; cost_actual: number | null }
